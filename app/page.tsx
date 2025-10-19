@@ -1,103 +1,211 @@
+"use client";
+
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { PetCard } from "@/components/client";
+import { DangerButton, PrimaryButton } from "@/components/server/";
+import { Search, Plus, Filter } from "lucide-react";
 import Image from "next/image";
+import { api, logout, isAuthenticated, removeToken } from "@/lib/api";
+
+type Pet = {
+	id: number;
+	owner_id: number;
+	name: string;
+	species: string;
+	breed: string;
+	sex: string;
+	size: string;
+	color: string;
+	birth_date: string;
+	weight_kg: number;
+	sterilized: boolean;
+	photo_path?: string;
+	status: string;
+	admission_date: string;
+	last_visit_at?: string;
+};
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+	const [searchTerm, setSearchTerm] = useState("");
+	const [filterSpecies, setFilterSpecies] = useState<string>("all");
+	const [pets, setPets] = useState<Pet[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+	const fetchPets = useCallback(async () => {
+		try {
+			setLoading(true);
+			const data = await api.get("pets");
+			setPets(data);
+		} catch (err: any) {
+			console.error("Error fetching pets:", err);
+			if (err.message.includes("401")) {
+				removeToken();
+				window.location.href = "/login";
+				return;
+			}
+			setError("Error al cargar las mascotas");
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+
+	useEffect(() => {
+		if (!isAuthenticated()) {
+			window.location.href = "/login";
+			return;
+		}
+	}, []);
+
+	useEffect(() => {
+		if (!isAuthenticated()) return;
+		fetchPets();
+	}, [fetchPets]);
+
+	const handleLogout = async () => {
+		await logout();
+	};
+
+	const handlePetDeleted = useCallback(() => {
+		fetchPets();
+	}, [fetchPets]);
+
+	const uniqueSpecies = useMemo(() => {
+		const species = pets.map((pet) => pet.species);
+		return Array.from(new Set(species)).sort();
+	}, [pets]);
+
+	const filteredPets = useMemo(() => {
+		return pets.filter((pet) => {
+			const matchesSearch =
+				pet.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+				pet.breed.toLowerCase().includes(searchTerm.toLowerCase());
+			const matchesSpecies =
+				filterSpecies === "all" ||
+				pet.species.toLowerCase() === filterSpecies.toLowerCase();
+			return matchesSearch && matchesSpecies;
+		});
+	}, [pets, searchTerm, filterSpecies]);
+
+	if (loading) {
+		return (
+			<div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
+				<div className="text-center">
+					<div className="text-6xl mb-4">🐾</div>
+					<p className="text-xl text-gray-700">Cargando mascotas...</p>
+				</div>
+			</div>
+		);
+	}
+
+	if (error) {
+		return (
+			<div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
+				<div className="text-center">
+					<div className="text-6xl mb-4">😿</div>
+					<p className="text-xl text-gray-700">{error}</p>
+					<button
+						onClick={() => window.location.reload()}
+						className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg"
+					>
+						Reintentar
+					</button>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+			<header className="bg-white shadow-sm border-b border-gray-100">
+				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+					<div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+						<div className="flex flex-col items-center md:flex-row md:items-center gap-3">
+							<Image
+								src="/img/doguito.svg"
+								alt="Logo"
+								width={40}
+								height={40}
+								className="object-contain"
+							/>
+							<div>
+								<h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+									🐾 Guardería de Mascotas
+								</h1>
+								<p className="text-gray-600 mt-1">
+									Cuidando a tus mejores amigos
+								</p>
+							</div>
+						</div>
+						<div className="flex items-center gap-4">
+							<a href="/pets/create">
+								<PrimaryButton>
+									<Plus className="w-5 h-5" />
+									<span>Agregar Mascota</span>
+								</PrimaryButton>
+							</a>
+							<DangerButton onClick={handleLogout}>Cerrar Sesión</DangerButton>
+						</div>
+					</div>
+				</div>
+			</header>
+
+			<main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+				<div className="mb-8 space-y-4">
+					<div className="flex flex-col sm:flex-row gap-4">
+						<div className="flex-1 relative">
+							<Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+							<input
+								type="text"
+								placeholder="Buscar por nombre o raza..."
+								value={searchTerm}
+								onChange={(e) => setSearchTerm(e.target.value)}
+								className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+							/>
+						</div>
+
+						<div className="relative">
+							<Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+							<select
+								value={filterSpecies}
+								onChange={(e) => setFilterSpecies(e.target.value)}
+								className="pl-10 pr-10 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white appearance-none cursor-pointer"
+							>
+								<option value="all">Todas las especies</option>
+								{uniqueSpecies.map((species) => (
+									<option key={species} value={species.toLowerCase()}>
+										{species}
+									</option>
+								))}
+							</select>
+						</div>
+					</div>
+				</div>
+
+				{filteredPets.length > 0 ? (
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+						{filteredPets.map((pet) => (
+							<PetCard
+								key={pet.id}
+								{...pet}
+								onPetDeleted={handlePetDeleted}
+							/>
+						))}
+					</div>
+				) : (
+					<div className="text-center py-16">
+						<div className="text-6xl mb-4">🐾</div>
+						<h3 className="text-xl font-semibold text-gray-700 mb-2">
+							No se encontraron mascotas
+						</h3>
+						<p className="text-gray-500">
+							{pets.length === 0
+								? "No hay mascotas registradas"
+								: "Intenta ajustar tus filtros de búsqueda"}
+						</p>
+					</div>
+				)}
+			</main>
+		</div>
+	);
 }
