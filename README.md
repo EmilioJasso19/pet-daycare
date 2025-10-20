@@ -1,3 +1,23 @@
+# Proyecto Frontend - Next JS
+
+## 🚀 Instrucciones para ejecutar el proyecto
+
+1. **Clonar el repositorio de la api y seguir sus pasos:**
+   [Backend Repository](https://github.com/HenryEnoch22/Api-Laravel-DW.git)
+
+2. **Clonar este repositorio:**
+   ```bash
+   git clone https://github.com/EmilioJasso19/pet-daycare
+   cd pet-daycare
+3. **Instalar dependencias:**
+   ```bash
+   pnpm install
+4. **Ejecutar el servidor de desarrollo:**
+   ```bash
+   pnpm dev
+5. **Abrir en el navegador:**
+   [http://localhost:3000](http://localhost:3000)
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
@@ -5,14 +25,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 First, run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
 pnpm dev
-# or
-bun dev
-```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
